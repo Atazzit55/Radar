@@ -15,3 +15,12 @@ export async function followCompany(userId: string, company: CompanyView) {
     }),
   ]);
 }
+
+/**
+ * Arrête de suivre une entreprise. La condition porte sur l'utilisateur de la session :
+ * on ne peut retirer que ses propres suivis. Si le suivi n'existe pas, rien ne se passe.
+ * L'entreprise reste en base : les notes y sont attachées.
+ */
+export async function unfollowCompany(userId: string, siren: string) {
+  await prisma.follow.deleteMany({ where: { userId, siren } });
+}

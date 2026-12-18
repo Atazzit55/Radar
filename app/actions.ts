@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { isDemoUser } from "@/lib/demo-users";
-import { followCompany } from "@/lib/follows";
+import { followCompany, unfollowCompany } from "@/lib/follows";
 import { isSiren } from "@/lib/format";
 import { createSession, getCurrentUser, SESSION_COOKIE } from "@/lib/session";
 import { getCompany } from "@/lib/sirene";
@@ -35,5 +35,15 @@ export async function follow(siren: string) {
   if (!company) return;
 
   await followCompany(user.id, company);
+  refresh();
+}
+
+/** Ne plus suivre une entreprise. Même règle que follow : l'utilisateur vient de la session. */
+export async function unfollow(siren: string) {
+  if (!isSiren(siren)) return;
+  const user = await getCurrentUser();
+  if (!user) return;
+
+  await unfollowCompany(user.id, siren);
   refresh();
 }

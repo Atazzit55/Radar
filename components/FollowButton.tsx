@@ -1,4 +1,4 @@
-import { follow } from "@/app/actions";
+import { follow, unfollow } from "@/app/actions";
 import { BookmarkCheckIcon, BookmarkIcon } from "@/components/icons";
 import { Button, type ButtonSize } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
@@ -10,16 +10,20 @@ type FollowButtonProps = {
   size?: ButtonSize;
 };
 
-/** Trois états : déjà suivie, pas de session, ou un formulaire relié à la Server Action `follow`. */
+/** Trois états : suivie (formulaire relié à `unfollow`), pas de session, ou un formulaire relié à `follow`. */
 export function FollowButton({ siren, followed, canFollow, size = "md" }: FollowButtonProps) {
   const long = size === "md";
 
   if (followed) {
+    // Au survol ou au focus, le libellé annonce l'action : cliquer retire le suivi.
     return (
-      <Button variant="secondary" size={size} disabled>
-        <BookmarkCheckIcon className="size-4 text-primary" />
-        {long ? "Entreprise suivie" : "Suivie"}
-      </Button>
+      <form action={unfollow.bind(null, siren)}>
+        <SubmitButton variant="secondary" size={size} pendingLabel="Retrait…" className="group">
+          <BookmarkCheckIcon className="size-4 text-primary" />
+          <span className="group-hover:hidden group-focus-visible:hidden">{long ? "Entreprise suivie" : "Suivie"}</span>
+          <span className="hidden group-hover:inline group-focus-visible:inline">Ne plus suivre</span>
+        </SubmitButton>
+      </form>
     );
   }
 
