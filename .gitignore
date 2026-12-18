@@ -42,3 +42,11 @@ next-env.d.ts
 
 !.env.example
 /app/generated/prisma
+
+/app/generated/prisma
+
+# skills d agents IA
+/.agents/
+/.claude/
+/.windsurf/
+skills-lock.json

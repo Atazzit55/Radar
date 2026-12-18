@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  sessions Session[]
+  follows  Follow[]
+  notes    Note[]
+}
+
+model Session {
+  id        String   @id // jeton aléatoire, la valeur du cookie
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum CompanyState {
+  ACTIVE
+  CEASED
+}
+
+model Company {
+  siren          String       @id @db.Char(9)
+  name           String
+  state          CompanyState
+  section        String?      @db.Char(1)
+  nafCode        String?
+  createdOn      DateTime?    @db.Date
+  headcountRange String?
+  postalCode     String?
+  city           String?
+  fetchedAt      DateTime     @updatedAt
+  follows        Follow[]
+  notes          Note[]
+}
+
+model Follow {
+  userId    String
+  siren     String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  company   Company  @relation(fields: [siren], references: [siren], onDelete: Cascade)
+
+  @@id([userId, siren])
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  content   String   @db.VarChar(2000)
+  siren     String
+  authorId  String
+  createdAt DateTime @default(now())
+  company   Company  @relation(fields: [siren], references: [siren], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([siren, authorId, createdAt])
+}
