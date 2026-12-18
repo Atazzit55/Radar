@@ -23,7 +23,7 @@ npm test   # Vitest sur une vraie base de test (port 5433), API remplacée par d
 
 ## Méthode
 
-La spec ([`specs/radar-v0.md`](specs/radar-v0.md)) fixe neuf critères d'acceptation. Chacun a son test, écrit avant le code :
+La spec ([`specs/radar-v0.md`](specs/radar-v0.md)) fixe dix critères d'acceptation. Chacun a son test, écrit avant le code :
 l'historique Git montre la spec, puis le test rouge, puis le code qui le fait passer.
 
 ## Sécurité

@@ -147,6 +147,7 @@ L’identité vient toujours de la session, jamais du body ni de l’URL. Les no
 | `DELETE /api/notes/[id]` | Supprimer une de ses notes | 204 · 401 sans session · 403 si la note appartient à un autre · 404 si elle n’existe pas |
 | Server Action `login(formData)` | Ouvrir une session de démo | Vérifie que le nom est Alice ou Bob, crée la `Session`, pose le cookie, puis `refresh()` |
 | Server Action `follow(siren)` | Suivre une entreprise | `upsert` de `Company` puis de `Follow`, puis `refresh()` |
+| Server Action `unfollow(siren)` | Ne plus suivre une entreprise | `deleteMany` du `Follow` de l’utilisateur de la session, puis `refresh()` |
 
 **Règles**
 
@@ -160,7 +161,7 @@ L’identité vient toujours de la session, jamais du body ni de l’URL. Les no
 
 ## Critères d’acceptation et tests
 
-Neuf critères, chacun couvert par un test Vitest écrit avant le code. Les tests tournent sur une base PostgreSQL de test et en mode `fixtures`, sans réseau.
+Dix critères, chacun couvert par un test Vitest écrit avant le code. Les tests tournent sur une base PostgreSQL de test et en mode `fixtures`, sans réseau.
 
 | ID | Critère | Fichier de test | Priorité |
 | --- | --- | --- | --- |
@@ -173,8 +174,9 @@ Neuf critères, chacun couvert par un test Vitest écrit avant le code. Les test
 | CA7 | Suivre deux fois la même entreprise laisse une seule ligne `Follow` | `follows.test.ts` | P0 |
 | CA8 | `searchCompanies()` sur une fixture renvoie au plus 25 résultats, avec `etat_administratif: "A"` traduit en `ACTIVE` | `sirene.test.ts` | P0 |
 | CA9 | L’API répond 429 : `searchCompanies()` lève une `RateLimitError` qui porte le délai de `Retry-After`, et la page affiche un message | `sirene.test.ts` | P1 |
+| CA10 | Alice ne suit plus une entreprise : son `Follow` disparaît, l’entreprise et le suivi de Bob restent ; retirer un suivi absent ne lève pas d’erreur | `follows.test.ts` | P1 |
 
-**Ordre d’écriture** : CA3, CA1, CA4, CA2, puis CA5, CA6, puis CA7, CA8, CA9. Chaque test doit échouer avant le code qui le fait passer, et ce passage du rouge au vert se voit dans deux commits distincts.
+**Ordre d’écriture** : CA3, CA1, CA4, CA2, puis CA5, CA6, puis CA7, CA8, CA9, puis CA10. Chaque test doit échouer avant le code qui le fait passer, et ce passage du rouge au vert se voit dans deux commits distincts.
 
 **Mise en place des tests**
 
