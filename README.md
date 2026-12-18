@@ -3,7 +3,7 @@
 Chercher une entreprise française, la suivre et y attacher des notes privées.
 Données : [API Recherche d'entreprises](https://recherche-entreprises.api.gouv.fr) (DINUM), publique et sans clé.
 
-Sessions de démo Alice et Bob, sans mot de passe.
+Démo : https://ydxytwawroxtrcl2zpyb0neq.217.160.53.77.sslip.io · sessions de démo Alice et Bob, sans mot de passe, remises à zéro chaque nuit.
 
 ## Lancer en local
 
