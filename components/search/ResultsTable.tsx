@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { FollowButton } from "@/components/FollowButton";
 import { StateBadge } from "@/components/ui/Badge";
-import { formatDay, formatSiren, headcountLabel, NAF_SECTIONS } from "@/lib/format";
+import { formatSiren, headcountLabel, NAF_SECTIONS } from "@/lib/format";
 import type { CompanyView } from "@/lib/types";
 
 const TH = "px-4 py-2 text-label-sm text-on-surface-variant";
@@ -28,7 +28,6 @@ export function ResultsTable({ companies, followed, canFollow }: ResultsTablePro
             <th scope="col" className={TH}>Code NAF</th>
             <th scope="col" className={TH}>Siège</th>
             <th scope="col" className={TH}>Effectif</th>
-            <th scope="col" className={TH}>Création</th>
             <th scope="col" className={`${TH} text-right`}>Suivi</th>
           </tr>
         </thead>
@@ -55,15 +54,16 @@ export function ResultsTable({ companies, followed, canFollow }: ResultsTablePro
                   )}
                 </div>
               </td>
-              <td className={`${TD} whitespace-nowrap text-body`}>
-                {[company.postalCode, company.city].filter(Boolean).join(" ") || "—"}
+              {/* Code postal et ville sur deux lignes : le tableau tient dans la largeur, la colonne Suivi reste visible */}
+              <td className={TD}>
+                <div className="flex flex-col">
+                  <span className="font-mono text-mono tabular-nums">{company.postalCode ?? "—"}</span>
+                  {company.city && <span className="text-label-sm text-on-surface-variant">{company.city}</span>}
+                </div>
               </td>
               <td className={`${TD} whitespace-nowrap text-body`}>{headcountLabel(company.headcountRange)}</td>
-              <td className={`${TD} whitespace-nowrap font-mono text-mono text-on-surface-variant tabular-nums`}>
-                {formatDay(company.createdOn)}
-              </td>
               {/* relative z-10 : le bouton passe au-dessus du lien étiré */}
-              <td className={`${TD} relative z-10 text-right`}>
+              <td className={`${TD} relative z-10 whitespace-nowrap text-right`}>
                 <FollowButton siren={company.siren} followed={followed.has(company.siren)} canFollow={canFollow} size="sm" />
               </td>
             </tr>
