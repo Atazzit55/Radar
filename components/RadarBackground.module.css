@@ -1,0 +1,95 @@
+/* Radar en coin, bleu Klein sur papier, fixé derrière l'application. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #f2f2f2;
+}
+
+/* Point d'origine : le coin inférieur droit de la fenêtre. Tout est placé autour. */
+.origin { position: absolute; right: 0; bottom: 0; width: 0; height: 0; }
+
+.ring, .ringDashed {
+  position: absolute;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 242 / 0.32);
+}
+.ringDashed { border-style: dashed; }
+
+.spoke {
+  position: absolute;
+  left: 0;
+  top: -70vmax;
+  width: 1px;
+  height: 70vmax;
+  background: rgb(0 0 242 / 0.12);
+  transform-origin: 0 100%;
+}
+
+/* Le faisceau balaie le quart visible en va-et-vient. */
+.beam {
+  position: absolute;
+  left: -70vmax;
+  top: -70vmax;
+  width: 140vmax;
+  height: 140vmax;
+  border-radius: 50%;
+  background: conic-gradient(from -20deg, rgb(0 0 242 / 0) 0deg, rgb(0 0 242 / 0.16) 20deg, rgb(0 0 242 / 0) 40deg);
+  animation: sweep 9s ease-in-out infinite alternate;
+}
+.beamLine {
+  position: absolute;
+  left: calc(50% - 1px);
+  top: 0;
+  width: 2px;
+  height: 50%;
+  background: linear-gradient(to top, #0000f2, rgb(0 0 242 / 0.15));
+}
+
+.contact {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  background: #0000f2;
+}
+.ping {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 1px solid #0000f2;
+  border-radius: 50%;
+  opacity: 0;
+  animation: ping 3.2s ease-out infinite;
+}
+
+.target {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  opacity: 0;
+  animation: lock 16s linear infinite;
+}
+.target svg { width: 100%; height: 100%; fill: none; stroke: #ff3b30; stroke-width: 2; }
+.target rect { fill: #ff3b30; stroke: none; }
+
+@keyframes sweep { from { transform: rotate(-95deg); } to { transform: rotate(5deg); } }
+@keyframes ping { 0% { opacity: 0.8; transform: scale(1); } 45%, 100% { opacity: 0; transform: scale(5); } }
+@keyframes lock {
+  0% { opacity: 0; transform: scale(2.2); }
+  2% { opacity: 1; transform: scale(1); }
+  17% { opacity: 1; }
+  20%, 100% { opacity: 0; transform: scale(1); }
+}
+
+/* Moins de mouvement demandé : tout s'arrête, la première cible reste affichée. */
+@media (prefers-reduced-motion: reduce) {
+  .beam, .ping, .target { animation: none; }
+  .beam { transform: rotate(-45deg); }
+  [data-first].target { opacity: 1; }
+}

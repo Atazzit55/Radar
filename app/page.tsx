@@ -1,69 +1,54 @@
-import Image from "next/image";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { SearchIcon } from "@/components/icons";
+import { ResultsTable } from "@/components/search/ResultsTable";
+import { ResultsSkeleton } from "@/components/Skeletons";
+import { buttonClasses } from "@/components/ui/Button";
+import { prisma } from "@/lib/prisma";
+import { getCurrentUser } from "@/lib/session";
 
-export default function Home() {
+export const metadata: Metadata = { title: "Mes entreprises" };
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+    <>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-display text-display">Mes entreprises</h1>
+        <Link href="/search" className={buttonClasses()}>
+          <SearchIcon />
+          Chercher une entreprise
+        </Link>
+      </div>
+      <Suspense fallback={<ResultsSkeleton label="Chargement de vos entreprises…" />}>
+        <FollowedCompanies />
+      </Suspense>
+    </>
+  );
+}
+
+async function FollowedCompanies() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return <Notice>Choisissez une session de démo, Alice ou Bob, en haut à droite.</Notice>;
+  }
+
+  const follows = await prisma.follow.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    include: { company: true },
+  });
+
+  if (follows.length === 0) {
+    return <Notice>{user.name} ne suit encore aucune entreprise. Lancez une recherche pour en ajouter.</Notice>;
+  }
+
+  const companies = follows.map((f) => f.company);
+  return <ResultsTable companies={companies} followed={new Set(companies.map((c) => c.siren))} canFollow />;
+}
+
+function Notice({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="rounded-md border border-outline-variant bg-surface-lowest p-8 text-body-lg">{children}</p>
   );
 }
