@@ -35,10 +35,10 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
   return (
     <>
       {/* key : les champs reprennent les valeurs de l'URL après chaque recherche */}
-      <SearchForm key={key} filters={filters} />
+      <SearchForm key={`form:${key}`} filters={filters} />
       {hasCriteria(filters) ? (
         // key : nouveau squelette à chaque nouvelle recherche
-        <Suspense key={key} fallback={<ResultsSkeleton />}>
+        <Suspense key={`results:${key}`} fallback={<ResultsSkeleton />}>
           <Results filters={filters} />
         </Suspense>
       ) : (
