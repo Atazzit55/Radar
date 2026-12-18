@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import type { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
@@ -20,6 +21,9 @@ export async function createSession(name: string) {
 /** Retrouve l'utilisateur d'un jeton, ou null si le jeton est absent, inconnu ou expiré. */
 async function userFromToken(token: string | undefined): Promise<SessionUser | null> {
   if (!token) return null;
+  // Lire la base est une entrée-sortie : jamais pendant un prérendu.
+  // Sinon, l'ouverture d'une connexion Postgres (son tirage aléatoire) bloque la route.
+  await io();
   const session = await prisma.session.findUnique({
     where: { id: token },
     select: { expiresAt: true, user: { select: { id: true, name: true } } },
