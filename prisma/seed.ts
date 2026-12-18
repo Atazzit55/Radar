@@ -8,11 +8,16 @@ async function main() {
   const alice = await prisma.user.create({ data: { name: "Alice" } });
   await prisma.user.create({ data: { name: "Bob" } });
 
-  const { results } = await searchCompanies({ q: "dinum", page: 1 });
-  const followed = results.slice(0, 3);
-  for (const company of followed) await followCompany(alice.id, company);
+  // Trois entreprises connues, cherchées par leur nom : la première réponse de l'API est suivie.
+  const followed: string[] = [];
+  for (const q of ["mistral ai", "doctolib", "back market"]) {
+    const { results } = await searchCompanies({ q, page: 1 });
+    if (!results[0] || followed.includes(results[0].name)) continue;
+    await followCompany(alice.id, results[0]);
+    followed.push(results[0].name);
+  }
 
-  console.log(`Seed : Alice et Bob créés, Alice suit ${followed.length} entreprise(s).`);
+  console.log(`Seed : Alice et Bob créés. Alice suit : ${followed.join(", ") || "aucune entreprise"}.`);
 }
 
 main()
