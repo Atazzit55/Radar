@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Radar
 
-## Getting Started
+Chercher une entreprise française, la suivre et y attacher des notes privées.
+Données : [API Recherche d'entreprises](https://recherche-entreprises.api.gouv.fr) (DINUM), publique et sans clé.
 
-First, run the development server:
+Sessions de démo Alice et Bob, sans mot de passe.
+
+## Lancer en local
 
 ```bash
+cp .env.example .env
+docker compose up -d        # ou : podman compose up -d
+npm install
+npx prisma migrate dev && npx prisma generate && npx prisma db seed
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tests
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test   # Vitest sur une vraie base de test (port 5433), API remplacée par des fixtures
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Méthode
 
-## Learn More
+La spec ([`specs/radar-v0.md`](specs/radar-v0.md)) fixe neuf critères d'acceptation. Chacun a son test, écrit avant le code :
+l'historique Git montre la spec, puis le test rouge, puis le code qui le fait passer.
 
-To learn more about Next.js, take a look at the following resources:
+## Sécurité
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- L'identité vient toujours de la session (cookie `HttpOnly`, `SameSite=Lax`, jeton de 32 octets aléatoires), jamais du body.
+- Le body des notes est validé avec zod : un `authorId` envoyé par le client est ignoré.
+- La suppression filtre sur l'auteur dans la requête elle-même (`deleteMany({ where: { id, authorId } })`) : pas de faille IDOR.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Stack
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4,
+Prisma 7 avec PostgreSQL 17, Vitest, Docker Compose. Déployé avec Coolify.
