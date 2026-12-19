@@ -1,13 +1,17 @@
 import { readFileSync } from "node:fs";
+import { cacheLife } from "next/cache";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getCompany, RateLimitError, searchCompanies } from "@/lib/sirene";
 
 // "server-only" interdit l'import côté navigateur ; dans Vitest, on le neutralise.
 vi.mock("server-only", () => ({}));
+// Hors de Next, cacheLife lève une erreur : on la remplace par un espion pour vérifier la politique de cache.
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
+  vi.mocked(cacheLife).mockClear();
 });
 
 type RawCompany = { siren: string; etat_administratif: "A" | "C" };
@@ -62,5 +66,29 @@ describe("getCompany", () => {
     expect((await getCompany("130025265"))?.siren).toBe("130025265");
     expect(await getCompany("000000000")).toBeNull();
     expect(await getCompany("pas-un-siren")).toBeNull();
+  });
+});
+
+describe("cache de l'API publique", () => {
+  it("CA15 · une réponse 200 est gardée une heure", async () => {
+    vi.stubEnv("DATA_SOURCE", "api");
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ results: [], total_results: 0, page: 1, per_page: 25, total_pages: 0 })));
+
+    await searchCompanies({ q: "dinum", page: 1 });
+
+    expect(cacheLife).toHaveBeenCalledTimes(1);
+    expect(cacheLife).toHaveBeenCalledWith("hours");
+  });
+
+  it("CA15 · un 429 n'est jamais gardé, et lève toujours RateLimitError", async () => {
+    vi.stubEnv("DATA_SOURCE", "api");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 429, headers: { "Retry-After": "4" } })));
+
+    const error = await searchCompanies({ q: "dinum", page: 1 }).catch((e: unknown) => e);
+
+    expect(cacheLife).toHaveBeenCalledTimes(1);
+    expect(cacheLife).toHaveBeenCalledWith(expect.objectContaining({ expire: 0 }));
+    expect(error).toBeInstanceOf(RateLimitError);
+    expect((error as RateLimitError).retryAfter).toBe(4);
   });
 });
