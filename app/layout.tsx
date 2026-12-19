@@ -24,6 +24,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <main className="mx-auto my-6 flex w-full max-w-5xl flex-1 flex-col gap-6 rounded-md border border-primary bg-surface/85 px-4 py-8 backdrop-blur-sm sm:px-6">
             {children}
           </main>
+          <footer className="mx-auto flex w-full max-w-5xl gap-4 px-6 pb-6 text-label-sm text-on-surface-variant">
+            <a href="/api-docs" className="underline underline-offset-2 hover:text-primary">API</a>
+            <a href="https://github.com/Atazzit55/Radar" className="underline underline-offset-2 hover:text-primary">Code source</a>
+          </footer>
         </div>
       </body>
     </html>
