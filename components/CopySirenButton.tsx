@@ -1,21 +1,29 @@
 "use client";
-
-import { useState } from "react";
+ 
+import { useEffect, useState } from "react";
 import { CheckIcon, CopyIcon } from "@/components/icons";
-
+ 
 export function CopySirenButton({ siren }: { siren: string }) {
-  const [copied, setCopied] = useState(false);
-
+  // Moment du dernier clic réussi (0 = rien de copié) : chaque clic donne une valeur nouvelle.
+  const [copiedAt, setCopiedAt] = useState(0);
+  const copied = copiedAt !== 0;
+ 
+  // Synchronise un minuteur (hors de React) avec l'état : la coche disparaît 1,2 s après le dernier clic.
+  useEffect(() => {
+    if (copiedAt === 0) return;
+    const timer = setTimeout(() => setCopiedAt(0), 1200);
+    return () => clearTimeout(timer); // nouveau clic ou bouton démonté : on annule l'ancien minuteur
+  }, [copiedAt]);
+ 
   async function copy() {
     try {
       await navigator.clipboard.writeText(siren);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1200);
+      setCopiedAt(Date.now());
     } catch {
       // Presse-papiers refusé (contexte non sécurisé) : on ne fait rien.
     }
   }
-
+ 
   return (
     <button
       type="button"
@@ -30,3 +38,4 @@ export function CopySirenButton({ siren }: { siren: string }) {
     </button>
   );
 }
+ 
