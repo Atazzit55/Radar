@@ -1,14 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { NoteInput, Siren } from "@/lib/schemas";
 import { getUserFromRequest } from "@/lib/session";
 import { getCompany } from "@/lib/sirene";
 
-// Seuls siren et content sont gardés : un authorId envoyé par le client disparaît ici (CA4).
-const NoteInput = z.object({
-  siren: z.string().regex(/^\d{9}$/),
-  content: z.string().trim().min(1).max(2000),
-});
+/** Les notes de l'utilisateur de la session sur une entreprise, les plus récentes d'abord. */
+export async function GET(req: NextRequest) {
+  const user = await getUserFromRequest(req);
+  if (!user) return NextResponse.json({ error: "Session requise" }, { status: 401 });
+
+  const siren = Siren.safeParse(req.nextUrl.searchParams.get("siren"));
+  if (!siren.success) return NextResponse.json({ error: "SIREN invalide" }, { status: 400 });
+
+  // L'auteur est dans la condition : on ne lit jamais les notes d'un autre (CA12).
+  const notes = await prisma.note.findMany({
+    where: { siren: siren.data, authorId: user.id },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, siren: true, content: true, createdAt: true },
+  });
+  return NextResponse.json(notes);
+}
 
 export async function POST(req: NextRequest) {
   const user = await getUserFromRequest(req);
