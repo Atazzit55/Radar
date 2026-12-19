@@ -148,6 +148,13 @@ L’identité vient toujours de la session, jamais du body ni de l’URL. Les no
 | Server Action `login(formData)` | Ouvrir une session de démo | Vérifie que le nom est Alice ou Bob, crée la `Session`, pose le cookie, puis `refresh()` |
 | Server Action `follow(siren)` | Suivre une entreprise | `upsert` de `Company` puis de `Follow`, puis `refresh()` |
 | Server Action `unfollow(siren)` | Ne plus suivre une entreprise | `deleteMany` du `Follow` de l’utilisateur de la session, puis `refresh()` |
+| `GET /api/session` | Qui suis-je | 200 `{ id, name }` ; 401 sans session |
+| `GET /api/notes?siren=` | Mes notes sur une entreprise | 200, les seules notes de l’utilisateur de la session, les plus récentes d’abord ; 400 si le SIREN est invalide ; 401 |
+| `GET /api/follows` | Mes entreprises suivies | 200, les entreprises suivies par l’utilisateur de la session ; 401 |
+| `GET /api/companies?q=` | Relais de la recherche | mêmes filtres que la page (`section`, `departement`, `etat`, `page`) ; 200 ; 400 sans `q` ; 429 avec `Retry-After` quand l’API sature |
+| `GET /api/companies/[siren]` | Une entreprise | 200 ; 400 si le SIREN est invalide ; 404 si l’API ne la connaît pas |
+| `GET /api/openapi` | Le contrat de l’API | 200, un document OpenAPI 3.1 ; le body de `POST /api/notes` y est décrit par le même schéma zod que la validation |
+| Page `/api-docs` | Tester l’API | Chaque route avec ses paramètres, ses réponses et un bouton qui envoie la vraie requête, avec le cookie de la session |
 
 **Règles**
 
@@ -161,7 +168,7 @@ L’identité vient toujours de la session, jamais du body ni de l’URL. Les no
 
 ## Critères d’acceptation et tests
 
-Dix critères, chacun couvert par un test Vitest écrit avant le code. Les tests tournent sur une base PostgreSQL de test et en mode `fixtures`, sans réseau.
+Quatorze critères, chacun couvert par un test Vitest écrit avant le code. Les tests tournent sur une base PostgreSQL de test et en mode `fixtures`, sans réseau.
 
 | ID | Critère | Fichier de test | Priorité |
 | --- | --- | --- | --- |
@@ -175,8 +182,12 @@ Dix critères, chacun couvert par un test Vitest écrit avant le code. Les tests
 | CA8 | `searchCompanies()` sur une fixture renvoie au plus 25 résultats, avec `etat_administratif: "A"` traduit en `ACTIVE` | `sirene.test.ts` | P0 |
 | CA9 | L’API répond 429 : `searchCompanies()` lève une `RateLimitError` qui porte le délai de `Retry-After`, et la page affiche un message | `sirene.test.ts` | P1 |
 | CA10 | Alice ne suit plus une entreprise : son `Follow` disparaît, l’entreprise et le suivi de Bob restent ; retirer un suivi absent ne lève pas d’erreur | `follows.test.ts` | P1 |
+| CA11 | Les lectures personnelles exigent une session : `GET /api/session`, `GET /api/notes`, `GET /api/follows` répondent 401 sans cookie, et ne renvoient que les données de l’utilisateur de la session | `api-read.test.ts` | P1 |
+| CA12 | `GET /api/notes?siren=` d’Alice ne contient jamais une note de Bob, même sur la même entreprise | `api-read.test.ts` | P1 |
+| CA13 | `GET /api/companies` répond 400 sans `q`, et 429 avec l’en-tête `Retry-After` quand l’API publique sature ; `GET /api/companies/[siren]` répond 400, 404 ou 200 | `api-read.test.ts` | P1 |
+| CA14 | Chaque route de `app/api/` et chacune de ses méthodes figurent dans `GET /api/openapi` | `openapi.test.ts` | P1 |
 
-**Ordre d’écriture** : CA3, CA1, CA4, CA2, puis CA5, CA6, puis CA7, CA8, CA9, puis CA10. Chaque test doit échouer avant le code qui le fait passer, et ce passage du rouge au vert se voit dans deux commits distincts.
+**Ordre d’écriture** : CA3, CA1, CA4, CA2, puis CA5, CA6, puis CA7, CA8, CA9, puis CA10, puis CA11 à CA14. Chaque test doit échouer avant le code qui le fait passer, et ce passage du rouge au vert se voit dans deux commits distincts.
 
 **Mise en place des tests**
 
