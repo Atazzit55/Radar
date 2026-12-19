@@ -1,9 +1,11 @@
 import "server-only";
 import { readFile } from "node:fs/promises";
+import { cacheLife } from "next/cache";
 import path from "node:path";
 import type { CompanyView, SearchFilters, SearchResult } from "@/lib/types";
 
-const API_URL = "https://recherche-entreprises.api.gouv.fr/search";
+// Remplaçable pour les essais (un faux serveur local) ; en production, l'API de l'État.
+const API_URL = process.env.SIRENE_API_URL ?? "https://recherche-entreprises.api.gouv.fr/search";
 const PER_PAGE = 25; // le maximum autorisé par l'API
 
 /** L'API a répondu 429 : plus de 7 requêtes par seconde depuis notre IP. */
@@ -48,20 +50,38 @@ function toCompanyView(c: ApiCompany): CompanyView {
   };
 }
 
-const useFixtures = () => process.env.DATA_SOURCE === "fixtures";
+// Pas de préfixe « use » : ce n'est pas un hook React (la règle rules-of-hooks s'y tromperait).
+const isFixtureMode = () => process.env.DATA_SOURCE === "fixtures";
+
+/** Ce que renvoie l'appel mis en cache : un résultat sérialisable, jamais une exception (voir fetchApi). */
+type ApiOutcome = { ok: true; data: ApiResponse } | { ok: false; status: number; retryAfter: number };
+
+/**
+ * L'appel HTTP à l'API, mis en cache côté serveur pour tous les visiteurs (Cache Components).
+ * Une erreur levée ici perdrait sa classe en traversant le cache (plus d'instanceof RateLimitError) :
+ * on renvoie donc un résultat, et c'est callApi qui lève l'erreur.
+ */
+async function fetchApi(query: string): Promise<ApiOutcome> {
+  "use cache";
+  const response = await fetch(`${API_URL}?${query}`, {
+    signal: AbortSignal.timeout(5000), // l'API ne répond pas en 5 s : on abandonne
+  });
+  if (!response.ok) {
+    cacheLife({ stale: 0, revalidate: 0, expire: 0 }); // un échec n'est jamais gardé (CA15)
+    return { ok: false, status: response.status, retryAfter: Number(response.headers.get("Retry-After")) || 1 };
+  }
+  cacheLife("hours"); // une réponse valide est gardée une heure : on reste loin des 7 requêtes/s
+  return { ok: true, data: await response.json() };
+}
 
 async function callApi(params: URLSearchParams): Promise<ApiResponse> {
   params.set("minimal", "true");
   params.set("include", "siege");
-  const response = await fetch(`${API_URL}?${params}`, {
-    signal: AbortSignal.timeout(5000), // l'API ne répond pas en 5 s : on abandonne
-    next: { revalidate: 3600 }, // une heure de cache côté Next pour rester sous 7 requêtes/s
-  });
-  if (response.status === 429) {
-    throw new RateLimitError(Number(response.headers.get("Retry-After")) || 1);
-  }
-  if (!response.ok) throw new Error(`API Recherche d'entreprises : HTTP ${response.status}`);
-  return response.json();
+  params.sort(); // même requête, même clé de cache, quel que soit l'ordre des paramètres
+  const outcome = await fetchApi(params.toString());
+  if (outcome.ok) return outcome.data;
+  if (outcome.status === 429) throw new RateLimitError(outcome.retryAfter);
+  throw new Error(`API Recherche d'entreprises : HTTP ${outcome.status}`);
 }
 
 /** Mode hors ligne : de vraies réponses de l'API, enregistrées dans fixtures/. */
@@ -73,7 +93,7 @@ async function readFixture(name: string): Promise<ApiResponse> {
 export async function searchCompanies(filters: SearchFilters): Promise<SearchResult> {
   let data: ApiResponse;
 
-  if (useFixtures()) {
+  if (isFixtureMode()) {
     data = await readFixture(/^\d{9}$/.test(filters.q) ? "search-siren.json" : "search-dinum.json");
     data = {
       ...data,
@@ -104,7 +124,7 @@ export async function getCompany(siren: string): Promise<CompanyView | null> {
   if (!/^\d{9}$/.test(siren)) return null;
 
   let candidates: ApiCompany[];
-  if (useFixtures()) {
+  if (isFixtureMode()) {
     const files = await Promise.all([readFixture("search-siren.json"), readFixture("search-dinum.json")]);
     candidates = files.flatMap((f) => f.results);
   } else {
