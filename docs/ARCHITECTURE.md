@@ -28,7 +28,7 @@ flowchart LR
   SA --> LIB
   RH --> LIB
   LIB --> P --> DB
-  LIB -- "fetch, cache 1 h<br/>uniquement côté serveur" --> API
+  LIB -- "fetch, gardé 1 h (use cache)<br/>uniquement côté serveur" --> API
 ```
 
 Le navigateur ne parle jamais ni à la base ni à l'API de l'État : tout passe par le serveur Next. `lib/sirene.ts` commence par `import "server-only"`, ce qui fait échouer le build si un composant client l'importe.
@@ -126,27 +126,44 @@ sequenceDiagram
   participant B as Navigateur
   participant P as Page /search
   participant A as lib/sirene
+  participant C as Cache du serveur
   participant API as API Recherche
   participant DB as PostgreSQL
 
   B->>P: GET /search?q=reda&etat=A&page=1
   P-->>B: en-tête, formulaire et squelette tout de suite
   P->>A: searchCompanies(filtres)
-  A->>API: per_page=25, minimal, include=siege, délai 5 s
-  alt 200
-    API-->>A: 25 résultats au plus
+  A->>C: fetchApi(requête) marquée "use cache"
+  alt déjà demandée il y a moins d'une heure
+    C-->>A: réponse gardée, sans appeler l'API
+  else pas encore en cache
+    C->>API: per_page=25, minimal, include=siege, délai 5 s
+    alt 200
+      API-->>C: 25 résultats au plus
+      Note over C: gardée une heure : cacheLife("hours")
+    else 429 Too Many Requests
+      API-->>C: Retry-After
+      Note over C: jamais gardée : expire 0
+    end
+    C-->>A: { ok, data } ou { ok: false, status, retryAfter }
+  end
+  alt ok
     A-->>P: CompanyView[] + total + pages
     P->>DB: Follow où userId = Alice et siren dans les 25 (une requête)
     DB-->>P: SIREN déjà suivis
     P-->>B: tableau, boutons Suivre ou Suivie
-  else 429 Too Many Requests
-    API-->>A: Retry-After
+  else 429
     A-->>P: RateLimitError(retryAfter)
     P-->>B: bandeau « réessayez dans N s »
   end
 ```
 
-Les filtres vivent dans l'URL : une recherche se partage par un lien, et le bouton Précédent du navigateur fonctionne. Les réponses de l'API restent une heure en cache côté Next, pour rester sous la limite de 7 requêtes par seconde, partagée par l'IP du serveur.
+Les filtres vivent dans l'URL : une recherche se partage par un lien, et le bouton Précédent du navigateur fonctionne.
+
+- **Une heure de cache, pour tout le monde.** Avec Cache Components, un `fetch` n'est mis en cache que dans une fonction marquée `"use cache"`. `fetchApi` l'est, avec `cacheLife("hours")` : si Alice puis Bob cherchent « reda » dans l'heure, l'API n'est appelée qu'une fois. La page et `GET /api/companies` partagent les mêmes entrées.
+- **Un échec n'est jamais gardé.** Sur un 429 ou une erreur, `cacheLife({ expire: 0 })` : la requête suivante interroge de nouveau l'API.
+- **Pas d'exception à travers le cache.** Une erreur levée dans une fonction `"use cache"` perd sa classe (plus d'`instanceof RateLimitError`). `fetchApi` renvoie donc un résultat `{ ok, ... }`, et c'est `callApi`, hors du cache, qui lève l'erreur.
+- **Cache en mémoire** du serveur, par défaut : il est vidé à chaque redéploiement. Pour plusieurs instances, il faudrait `"use cache: remote"` avec un stockage partagé (Redis, par exemple).
 
 ## Écrire : ajouter une note
 
