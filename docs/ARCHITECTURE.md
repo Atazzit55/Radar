@@ -2,7 +2,7 @@
 
 Comment les données circulent, de l'API publique et de PostgreSQL jusqu'à l'écran. Les schémas sont en Mermaid : GitHub les affiche directement.
 
-Les écrans eux-mêmes sont dans [`pages/`](pages/) (des pages HTML à ouvrir dans un navigateur), et le design system dans [`design/`](design/README.md).
+Les écrans sont dans [PAGES.md](PAGES.md), le design system dans [DESIGN.md](DESIGN.md).
 
 ## Vue d'ensemble
 

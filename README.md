@@ -42,3 +42,9 @@ Prisma 7 avec PostgreSQL 17, Vitest, Docker Compose. Déployé avec Coolify.
 - [Architecture et flux de données](docs/ARCHITECTURE.md) : schémas Mermaid de la base, des lectures, des écritures, du déploiement et des tests.
 - [Design system](docs/design/README.md) : couleurs, typographie, espacements, rayons, composants.
 - [Pages](docs/pages/README.md) : les huit écrans en HTML statique.
+
+## Documentation
+
+- [Pages](docs/PAGES.md) : les écrans, parcours par parcours.
+- [Architecture](docs/ARCHITECTURE.md) : la base et les flux de données, en schémas Mermaid.
+- [Design system](docs/DESIGN.md) : couleurs, typographie, espacements, rayons, composants.
