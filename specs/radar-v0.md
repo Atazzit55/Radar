@@ -168,7 +168,7 @@ L’identité vient toujours de la session, jamais du body ni de l’URL. Les no
 
 ## Critères d’acceptation et tests
 
-Quatorze critères, chacun couvert par un test Vitest écrit avant le code. Les tests tournent sur une base PostgreSQL de test et en mode `fixtures`, sans réseau.
+Quinze critères, chacun couvert par un test Vitest écrit avant le code. Les tests tournent sur une base PostgreSQL de test et en mode `fixtures`, sans réseau.
 
 | ID | Critère | Fichier de test | Priorité |
 | --- | --- | --- | --- |
@@ -186,8 +186,9 @@ Quatorze critères, chacun couvert par un test Vitest écrit avant le code. Les 
 | CA12 | `GET /api/notes?siren=` d’Alice ne contient jamais une note de Bob, même sur la même entreprise | `api-read.test.ts` | P1 |
 | CA13 | `GET /api/companies` répond 400 sans `q`, et 429 avec l’en-tête `Retry-After` quand l’API publique sature ; `GET /api/companies/[siren]` répond 400, 404 ou 200 | `api-read.test.ts` | P1 |
 | CA14 | Chaque route de `app/api/` et chacune de ses méthodes figurent dans `GET /api/openapi` | `openapi.test.ts` | P1 |
+| CA15 | Une réponse 200 de l’API publique est gardée une heure côté serveur, pour tous les visiteurs (`use cache` + `cacheLife("hours")`) ; une erreur (429, 5xx) n’est jamais gardée | `sirene.test.ts` | P1 |
 
-**Ordre d’écriture** : CA3, CA1, CA4, CA2, puis CA5, CA6, puis CA7, CA8, CA9, puis CA10, puis CA11 à CA14. Chaque test doit échouer avant le code qui le fait passer, et ce passage du rouge au vert se voit dans deux commits distincts.
+**Ordre d’écriture** : CA3, CA1, CA4, CA2, puis CA5, CA6, puis CA7, CA8, CA9, puis CA10, puis CA11 à CA14, puis CA15. Chaque test doit échouer avant le code qui le fait passer, et ce passage du rouge au vert se voit dans deux commits distincts.
 
 **Mise en place des tests**
 
