@@ -36,3 +36,9 @@ l'historique Git montre la spec, puis le test rouge, puis le code qui le fait pa
 
 Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4,
 Prisma 7 avec PostgreSQL 17, Vitest, Docker Compose. Déployé avec Coolify.
+
+## Documentation
+
+- [Architecture et flux de données](docs/ARCHITECTURE.md) : schémas Mermaid de la base, des lectures, des écritures, du déploiement et des tests.
+- [Design system](docs/design/README.md) : couleurs, typographie, espacements, rayons, composants.
+- [Pages](docs/pages/README.md) : les huit écrans en HTML statique.
