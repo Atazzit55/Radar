@@ -4,8 +4,8 @@ import { AppHeader } from "@/components/AppHeader";
 import { RadarBackground } from "@/components/RadarBackground";
 import "./globals.css";
 
-const oswald = Oswald({ variable: "--font-oswald", subsets: ["latin"], weight: ["600", "700"] });
-const monaSans = Mona_Sans({ variable: "--font-mona-sans", subsets: ["latin"] });
+const oswald = Oswald({ variable: "--font-oswald", subsets: ["latin"], preload: false, weight: ["600", "700"] });
+const monaSans = Mona_Sans({ variable: "--font-mona-sans", subsets: ["latin"], preload: false });
 const redHatMono = Red_Hat_Mono({ variable: "--font-red-hat-mono", subsets: ["latin"], preload: false, weight: ["500"] });
 
 export const metadata: Metadata = {
